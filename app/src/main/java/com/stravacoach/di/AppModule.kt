@@ -1,12 +1,12 @@
-package com.runningcoach.di
+package com.stravacoach.di
 
 import android.content.Context
 import androidx.room.Room
-import com.runningcoach.data.local.RunningCoachDatabase
-import com.runningcoach.data.local.dao.RunDao
-import com.runningcoach.data.local.dao.RunDetailDao
-import com.runningcoach.data.repository.RunRepositoryImpl
-import com.runningcoach.domain.repository.RunRepository
+import com.stravacoach.data.local.StravaCoachDatabase
+import com.stravacoach.data.local.dao.RunDao
+import com.stravacoach.data.local.dao.RunDetailDao
+import com.stravacoach.data.repository.RunRepositoryImpl
+import com.stravacoach.domain.repository.RunRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -21,19 +21,19 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): RunningCoachDatabase {
+    fun provideDatabase(@ApplicationContext context: Context): StravaCoachDatabase {
         return Room.databaseBuilder(
             context,
-            RunningCoachDatabase::class.java,
+            StravaCoachDatabase::class.java,
             "runningcoach.db"
         ).build()
     }
 
     @Provides
-    fun provideRunDao(database: RunningCoachDatabase): RunDao = database.runDao()
+    fun provideRunDao(database: StravaCoachDatabase): RunDao = database.runDao()
 
     @Provides
-    fun provideRunDetailDao(database: RunningCoachDatabase): RunDetailDao = database.runDetailDao()
+    fun provideRunDetailDao(database: StravaCoachDatabase): RunDetailDao = database.runDetailDao()
 }
 
 @Module

@@ -1,4 +1,4 @@
-package com.runningcoach.presentation
+package com.stravacoach.presentation
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.runningcoach.presentation.navigation.Screen
-import com.runningcoach.presentation.navigation.StravaNavHost
-import com.runningcoach.presentation.theme.RunningCoachTheme
+import com.stravacoach.presentation.navigation.Screen
+import com.stravacoach.presentation.navigation.StravaNavHost
+import com.stravacoach.presentation.theme.RunningCoachTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint

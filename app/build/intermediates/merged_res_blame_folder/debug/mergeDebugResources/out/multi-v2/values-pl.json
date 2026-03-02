@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.stravacoach.app-mergeDebugResources-61:/values-pl/values-pl.xml",
+            "outputFile": "com.stravacoach.app-mergeDebugResources-57:/values-pl/values-pl.xml",
             "map": [
                 {
                     "source": "/home/sonny/.gradle/caches/8.14/transforms/e64855d9be1fa2e8d960044bfbcc3c31/transformed/ui-release/res/values-pl/values-pl.xml",

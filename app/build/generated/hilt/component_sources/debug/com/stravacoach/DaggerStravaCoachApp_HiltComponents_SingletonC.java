@@ -10,7 +10,6 @@ import com.stravacoach.data.local.StravaCoachDatabase;
 import com.stravacoach.data.local.dao.RunDao;
 import com.stravacoach.data.local.dao.RunDetailDao;
 import com.stravacoach.data.repository.RunRepositoryImpl;
-import com.stravacoach.di.DatabaseModule;
 import com.stravacoach.di.DatabaseModule_ProvideDatabaseFactory;
 import com.stravacoach.di.DatabaseModule_ProvideRunDaoFactory;
 import com.stravacoach.di.DatabaseModule_ProvideRunDetailDaoFactory;
@@ -19,16 +18,15 @@ import com.stravacoach.domain.usecase.ParseFitFileUseCase;
 import com.stravacoach.domain.usecase.SaveRunUseCase;
 import com.stravacoach.presentation.MainActivity;
 import com.stravacoach.presentation.viewmodel.CoachViewModel;
-import com.stravacoach.presentation.viewmodel.CoachViewModel_HiltModules_KeyModule_ProvideFactory;
+import com.stravacoach.presentation.viewmodel.CoachViewModel_HiltModules;
 import com.stravacoach.presentation.viewmodel.DetailViewModel;
-import com.stravacoach.presentation.viewmodel.DetailViewModel_HiltModules_KeyModule_ProvideFactory;
+import com.stravacoach.presentation.viewmodel.DetailViewModel_HiltModules;
 import com.stravacoach.presentation.viewmodel.HistoryViewModel;
-import com.stravacoach.presentation.viewmodel.HistoryViewModel_HiltModules_KeyModule_ProvideFactory;
+import com.stravacoach.presentation.viewmodel.HistoryViewModel_HiltModules;
 import com.stravacoach.presentation.viewmodel.HomeViewModel;
-import com.stravacoach.presentation.viewmodel.HomeViewModel_HiltModules_KeyModule_ProvideFactory;
+import com.stravacoach.presentation.viewmodel.HomeViewModel_HiltModules;
 import dagger.hilt.android.ActivityRetainedLifecycle;
 import dagger.hilt.android.ViewModelLifecycle;
-import dagger.hilt.android.flags.HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule;
 import dagger.hilt.android.internal.builders.ActivityComponentBuilder;
 import dagger.hilt.android.internal.builders.ActivityRetainedComponentBuilder;
 import dagger.hilt.android.internal.builders.FragmentComponentBuilder;
@@ -39,18 +37,21 @@ import dagger.hilt.android.internal.builders.ViewWithFragmentComponentBuilder;
 import dagger.hilt.android.internal.lifecycle.DefaultViewModelFactories;
 import dagger.hilt.android.internal.lifecycle.DefaultViewModelFactories_InternalFactoryFactory_Factory;
 import dagger.hilt.android.internal.managers.ActivityRetainedComponentManager_LifecycleModule_ProvideActivityRetainedLifecycleFactory;
+import dagger.hilt.android.internal.managers.SavedStateHandleHolder;
 import dagger.hilt.android.internal.modules.ApplicationContextModule;
 import dagger.hilt.android.internal.modules.ApplicationContextModule_ProvideContextFactory;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.DoubleCheck;
+import dagger.internal.IdentifierNameString;
+import dagger.internal.KeepFieldType;
+import dagger.internal.LazyClassKeyMap;
 import dagger.internal.MapBuilder;
 import dagger.internal.Preconditions;
-import dagger.internal.SetBuilder;
+import dagger.internal.Provider;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.processing.Generated;
-import javax.inject.Provider;
 
 @DaggerGenerated
 @Generated(
@@ -61,7 +62,9 @@ import javax.inject.Provider;
     "unchecked",
     "rawtypes",
     "KotlinInternal",
-    "KotlinInternalInJava"
+    "KotlinInternalInJava",
+    "cast",
+    "deprecation"
 })
 public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
   private DaggerStravaCoachApp_HiltComponents_SingletonC() {
@@ -82,25 +85,6 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
       return this;
     }
 
-    /**
-     * @deprecated This module is declared, but an instance is not used in the component. This method is a no-op. For more, see https://dagger.dev/unused-modules.
-     */
-    @Deprecated
-    public Builder databaseModule(DatabaseModule databaseModule) {
-      Preconditions.checkNotNull(databaseModule);
-      return this;
-    }
-
-    /**
-     * @deprecated This module is declared, but an instance is not used in the component. This method is a no-op. For more, see https://dagger.dev/unused-modules.
-     */
-    @Deprecated
-    public Builder hiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule(
-        HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule hiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule) {
-      Preconditions.checkNotNull(hiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule);
-      return this;
-    }
-
     public StravaCoachApp_HiltComponents.SingletonC build() {
       Preconditions.checkBuilderRequirement(applicationContextModule, ApplicationContextModule.class);
       return new SingletonCImpl(applicationContextModule);
@@ -110,13 +94,23 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
   private static final class ActivityRetainedCBuilder implements StravaCoachApp_HiltComponents.ActivityRetainedC.Builder {
     private final SingletonCImpl singletonCImpl;
 
+    private SavedStateHandleHolder savedStateHandleHolder;
+
     private ActivityRetainedCBuilder(SingletonCImpl singletonCImpl) {
       this.singletonCImpl = singletonCImpl;
     }
 
     @Override
+    public ActivityRetainedCBuilder savedStateHandleHolder(
+        SavedStateHandleHolder savedStateHandleHolder) {
+      this.savedStateHandleHolder = Preconditions.checkNotNull(savedStateHandleHolder);
+      return this;
+    }
+
+    @Override
     public StravaCoachApp_HiltComponents.ActivityRetainedC build() {
-      return new ActivityRetainedCImpl(singletonCImpl);
+      Preconditions.checkBuilderRequirement(savedStateHandleHolder, SavedStateHandleHolder.class);
+      return new ActivityRetainedCImpl(singletonCImpl, savedStateHandleHolder);
     }
   }
 
@@ -391,8 +385,8 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
     }
 
     @Override
-    public Set<String> getViewModelKeys() {
-      return SetBuilder.<String>newSetBuilder(4).add(CoachViewModel_HiltModules_KeyModule_ProvideFactory.provide()).add(DetailViewModel_HiltModules_KeyModule_ProvideFactory.provide()).add(HistoryViewModel_HiltModules_KeyModule_ProvideFactory.provide()).add(HomeViewModel_HiltModules_KeyModule_ProvideFactory.provide()).build();
+    public Map<Class<?>, Boolean> getViewModelKeys() {
+      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(4).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_CoachViewModel, CoachViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_DetailViewModel, DetailViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_HistoryViewModel, HistoryViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_HomeViewModel, HomeViewModel_HiltModules.KeyModule.provide()).build());
     }
 
     @Override
@@ -408,6 +402,29 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
     @Override
     public ViewComponentBuilder viewComponentBuilder() {
       return new ViewCBuilder(singletonCImpl, activityRetainedCImpl, activityCImpl);
+    }
+
+    @IdentifierNameString
+    private static final class LazyClassKeyProvider {
+      static String com_stravacoach_presentation_viewmodel_HomeViewModel = "com.stravacoach.presentation.viewmodel.HomeViewModel";
+
+      static String com_stravacoach_presentation_viewmodel_HistoryViewModel = "com.stravacoach.presentation.viewmodel.HistoryViewModel";
+
+      static String com_stravacoach_presentation_viewmodel_CoachViewModel = "com.stravacoach.presentation.viewmodel.CoachViewModel";
+
+      static String com_stravacoach_presentation_viewmodel_DetailViewModel = "com.stravacoach.presentation.viewmodel.DetailViewModel";
+
+      @KeepFieldType
+      HomeViewModel com_stravacoach_presentation_viewmodel_HomeViewModel2;
+
+      @KeepFieldType
+      HistoryViewModel com_stravacoach_presentation_viewmodel_HistoryViewModel2;
+
+      @KeepFieldType
+      CoachViewModel com_stravacoach_presentation_viewmodel_CoachViewModel2;
+
+      @KeepFieldType
+      DetailViewModel com_stravacoach_presentation_viewmodel_DetailViewModel2;
     }
   }
 
@@ -452,8 +469,36 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
     }
 
     @Override
-    public Map<String, Provider<ViewModel>> getHiltViewModelMap() {
-      return MapBuilder.<String, Provider<ViewModel>>newMapBuilder(4).put("com.stravacoach.presentation.viewmodel.CoachViewModel", ((Provider) coachViewModelProvider)).put("com.stravacoach.presentation.viewmodel.DetailViewModel", ((Provider) detailViewModelProvider)).put("com.stravacoach.presentation.viewmodel.HistoryViewModel", ((Provider) historyViewModelProvider)).put("com.stravacoach.presentation.viewmodel.HomeViewModel", ((Provider) homeViewModelProvider)).build();
+    public Map<Class<?>, javax.inject.Provider<ViewModel>> getHiltViewModelMap() {
+      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(4).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_CoachViewModel, ((Provider) coachViewModelProvider)).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_DetailViewModel, ((Provider) detailViewModelProvider)).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_HistoryViewModel, ((Provider) historyViewModelProvider)).put(LazyClassKeyProvider.com_stravacoach_presentation_viewmodel_HomeViewModel, ((Provider) homeViewModelProvider)).build());
+    }
+
+    @Override
+    public Map<Class<?>, Object> getHiltViewModelAssistedMap() {
+      return Collections.<Class<?>, Object>emptyMap();
+    }
+
+    @IdentifierNameString
+    private static final class LazyClassKeyProvider {
+      static String com_stravacoach_presentation_viewmodel_CoachViewModel = "com.stravacoach.presentation.viewmodel.CoachViewModel";
+
+      static String com_stravacoach_presentation_viewmodel_HomeViewModel = "com.stravacoach.presentation.viewmodel.HomeViewModel";
+
+      static String com_stravacoach_presentation_viewmodel_DetailViewModel = "com.stravacoach.presentation.viewmodel.DetailViewModel";
+
+      static String com_stravacoach_presentation_viewmodel_HistoryViewModel = "com.stravacoach.presentation.viewmodel.HistoryViewModel";
+
+      @KeepFieldType
+      CoachViewModel com_stravacoach_presentation_viewmodel_CoachViewModel2;
+
+      @KeepFieldType
+      HomeViewModel com_stravacoach_presentation_viewmodel_HomeViewModel2;
+
+      @KeepFieldType
+      DetailViewModel com_stravacoach_presentation_viewmodel_DetailViewModel2;
+
+      @KeepFieldType
+      HistoryViewModel com_stravacoach_presentation_viewmodel_HistoryViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -502,15 +547,16 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
 
     private Provider<ActivityRetainedLifecycle> provideActivityRetainedLifecycleProvider;
 
-    private ActivityRetainedCImpl(SingletonCImpl singletonCImpl) {
+    private ActivityRetainedCImpl(SingletonCImpl singletonCImpl,
+        SavedStateHandleHolder savedStateHandleHolderParam) {
       this.singletonCImpl = singletonCImpl;
 
-      initialize();
+      initialize(savedStateHandleHolderParam);
 
     }
 
     @SuppressWarnings("unchecked")
-    private void initialize() {
+    private void initialize(final SavedStateHandleHolder savedStateHandleHolderParam) {
       this.provideActivityRetainedLifecycleProvider = DoubleCheck.provider(new SwitchingProvider<ActivityRetainedLifecycle>(singletonCImpl, activityRetainedCImpl, 0));
     }
 

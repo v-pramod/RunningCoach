@@ -5,13 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stravacoach.domain.model.Run
 import com.stravacoach.domain.repository.RunRepository
-import com.stravacoach.domain.usecase.AnalyzeRunUseCase
 import com.stravacoach.domain.usecase.ParseFitFileUseCase
 import com.stravacoach.domain.usecase.SaveRunUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.InputStream
 import javax.inject.Inject
@@ -41,10 +41,17 @@ class HomeViewModel @Inject constructor(
     private fun loadRecentRuns() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
-            runRepository.getRecentRuns(5).collect { runs ->
+            try {
+                runRepository.getRecentRuns(5).collect { runs ->
+                    _uiState.value = _uiState.value.copy(
+                        recentRuns = runs,
+                        isLoading = false
+                    )
+                }
+            } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    recentRuns = runs,
-                    isLoading = false
+                    isLoading = false,
+                    error = "Failed to load runs: ${e.message}"
                 )
             }
         }
@@ -54,37 +61,44 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isUploading = true, error = null)
             
-            val parseResult = parseFitFileUseCase.execute(inputStream, fileName)
-            
-            parseResult.fold(
-                onSuccess = { result ->
-                    try {
-                        // Get previous runs for coach analysis
-                        val previousRuns = runRepository.getRecentRuns(10).let { flow ->
-                            var runs = emptyList<Run>()
-                            flow.collect { runs = it }
-                            runs
+            try {
+                // Read the input stream to bytes first
+                val bytes = inputStream.use { it.readBytes() }
+                val byteArrayInputStream = java.io.ByteArrayInputStream(bytes)
+                
+                val parseResult = parseFitFileUseCase.execute(byteArrayInputStream, fileName)
+                
+                parseResult.fold(
+                    onSuccess = { result ->
+                        try {
+                            // Get previous runs for coach analysis
+                            val previousRuns = runRepository.getRecentRuns(10).first()
+                            
+                            saveRunUseCase.execute(result, previousRuns)
+                            _uiState.value = _uiState.value.copy(
+                                isUploading = false,
+                                uploadSuccess = true
+                            )
+                        } catch (e: Exception) {
+                            _uiState.value = _uiState.value.copy(
+                                isUploading = false,
+                                error = "Failed to save run: ${e.message}"
+                            )
                         }
-                        
-                        saveRunUseCase.execute(result, previousRuns)
+                    },
+                    onFailure = { error ->
                         _uiState.value = _uiState.value.copy(
                             isUploading = false,
-                            uploadSuccess = true
-                        )
-                    } catch (e: Exception) {
-                        _uiState.value = _uiState.value.copy(
-                            isUploading = false,
-                            error = "Failed to save run: ${e.message}"
+                            error = "Failed to parse FIT file: ${error.message}"
                         )
                     }
-                },
-                onFailure = { error ->
-                    _uiState.value = _uiState.value.copy(
-                        isUploading = false,
-                        error = "Failed to parse FIT file: ${error.message}"
-                    )
-                }
-            )
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isUploading = false,
+                    error = "Failed to read file: ${e.message}"
+                )
+            }
         }
     }
 

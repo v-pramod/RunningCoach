@@ -20,7 +20,9 @@ import javax.inject.Provider;
     "unchecked",
     "rawtypes",
     "KotlinInternal",
-    "KotlinInternalInJava"
+    "KotlinInternalInJava",
+    "cast",
+    "deprecation"
 })
 public final class RunRepositoryImpl_Factory implements Factory<RunRepositoryImpl> {
   private final Provider<RunDao> runDaoProvider;

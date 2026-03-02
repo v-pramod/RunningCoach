@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.stravacoach.domain.model.RunTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-03-02T02:07:08" hostname="apexgp" time="0.0">
-  <properties/>
-  <testcase name="Run - copy creates new instance with updated values" classname="com.stravacoach.domain.model.RunTest" time="0.0"/>
-  <testcase name="Run - creates with correct default values" classname="com.stravacoach.domain.model.RunTest" time="0.0"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

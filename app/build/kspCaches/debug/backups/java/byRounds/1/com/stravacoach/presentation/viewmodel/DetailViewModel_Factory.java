@@ -20,7 +20,9 @@ import javax.inject.Provider;
     "unchecked",
     "rawtypes",
     "KotlinInternal",
-    "KotlinInternalInJava"
+    "KotlinInternalInJava",
+    "cast",
+    "deprecation"
 })
 public final class DetailViewModel_Factory implements Factory<DetailViewModel> {
   private final Provider<RunRepository> runRepositoryProvider;

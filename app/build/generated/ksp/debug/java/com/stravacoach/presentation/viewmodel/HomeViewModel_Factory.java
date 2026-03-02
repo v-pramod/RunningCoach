@@ -21,7 +21,9 @@ import javax.inject.Provider;
     "unchecked",
     "rawtypes",
     "KotlinInternal",
-    "KotlinInternalInJava"
+    "KotlinInternalInJava",
+    "cast",
+    "deprecation"
 })
 public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
   private final Provider<RunRepository> runRepositoryProvider;

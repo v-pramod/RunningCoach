@@ -17,7 +17,9 @@ import javax.annotation.processing.Generated;
     "unchecked",
     "rawtypes",
     "KotlinInternal",
-    "KotlinInternalInJava"
+    "KotlinInternalInJava",
+    "cast",
+    "deprecation"
 })
 public final class AnalyzeRunUseCase_Factory implements Factory<AnalyzeRunUseCase> {
   @Override

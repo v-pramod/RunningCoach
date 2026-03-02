@@ -19,7 +19,9 @@ import javax.inject.Provider;
     "unchecked",
     "rawtypes",
     "KotlinInternal",
-    "KotlinInternalInJava"
+    "KotlinInternalInJava",
+    "cast",
+    "deprecation"
 })
 public final class SaveRunUseCase_Factory implements Factory<SaveRunUseCase> {
   private final Provider<RunRepository> runRepositoryProvider;

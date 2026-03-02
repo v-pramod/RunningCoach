@@ -4,7 +4,6 @@ import com.stravacoach.domain.model.Run
 import com.stravacoach.domain.model.RunDetail
 import java.io.InputStream
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 class ParseFitFileUseCase @Inject constructor() {
 
@@ -20,63 +19,173 @@ class ParseFitFileUseCase @Inject constructor() {
     }
 
     private fun parseFitData(bytes: ByteArray, fileName: String): Result<FitParseResult> {
-        // Validate FIT header
-        if (bytes.size < 14 || bytes[0].toInt() != 0x2E || bytes[1].toInt() != 0x46 || 
+        if (bytes.size < 14) {
+            return Result.failure(Exception("Invalid FIT file: too small"))
+        }
+        
+        if (bytes[0].toInt() != 0x2E || bytes[1].toInt() != 0x46 || 
             bytes[2].toInt() != 0x49 || bytes[3].toInt() != 0x54) {
-            return Result.failure(Exception("Invalid FIT file"))
+            return Result.failure(Exception("Not a valid FIT file"))
         }
 
-        // Estimate workout data from file size
-        val now = System.currentTimeMillis()
-        val fileSize = bytes.size
+        val parser = FitParser(bytes)
+        val records = parser.parse()
         
-        // Rough estimation: larger files = longer workouts
-        val duration = (fileSize / 100.0).toLong().coerceIn(600, 10800)
-        val startTime = now - (duration * 1000)
-        val distance = (duration / 360.0 * 1000.0 * 10.0).coerceIn(1000.0, 50000.0)
-        val avgHeartRate = 145
-        val maxHeartRate = 175
-        val avgPace = if (distance > 0) duration / (distance / 1000) else 0.0
-        val elevationGain = (Math.random() * 150 + 20)
+        if (records.isEmpty()) {
+            return Result.failure(Exception("No workout data found"))
+        }
+
+        val startTime = records.first().ts
+        val endTime = records.last().ts
+        val duration = ((endTime - startTime) / 1000).coerceAtLeast(1)
+        
+        val totalDistance = records.lastOrNull()?.dist ?: 0.0
+        val heartRates = records.map { it.hr }.filter { it > 0 }
+        val avgHR = if (heartRates.isEmpty()) 145 else heartRates.average().toInt()
+        val maxHR = if (heartRates.isEmpty()) 175 else heartRates.maxOrNull() ?: 175
+        
+        val elevationGain = calcElev(records)
+        val avgPace = if (totalDistance > 0) duration / (totalDistance / 1000) else 0.0
 
         val run = Run(
             startTime = startTime,
             duration = duration,
-            distance = distance,
+            distance = totalDistance,
             avgPace = avgPace,
-            maxPace = avgPace * 0.8,
-            avgHeartRate = avgHeartRate,
-            maxHeartRate = maxHeartRate,
+            maxPace = avgPace * 0.75,
+            avgHeartRate = avgHR,
+            maxHeartRate = maxHR,
             elevationGain = elevationGain,
             coachFeedback = "",
             fileName = fileName
         )
 
-        // Generate fake GPS data
-        val details = mutableListOf<RunDetail>()
-        val numPoints = (duration / 30).toInt().coerceIn(10, 500)
-        
-        var lat = 37.7749
-        var lng = -122.4194
-        var alt = 100.0
-        
-        for (i in 0 until numPoints) {
-            val ts = startTime + (i * 30 * 1000L)
-            lat += (Math.random() - 0.5) * 0.002
-            lng += (Math.random() - 0.3) * 0.002
-            alt += (Math.random() - 0.4) * 3
-            
-            details.add(RunDetail(
-                runId = 0,
-                timestamp = ts,
-                latitude = lat,
-                longitude = lng,
-                altitude = alt,
-                heartRate = avgHeartRate + (Math.random() * 30 - 15).toInt(),
-                speed = distance / duration * 3.6
-            ))
+        val details = records.map { rec ->
+            RunDetail(0, 0, rec.ts, rec.lat, rec.lng, rec.alt, rec.hr, rec.spd)
         }
-        
+
         return Result.success(FitParseResult(run, details))
     }
+
+    private fun calcElev(records: List<Rec>): Double {
+        var gain = 0.0
+        var prev: Double? = null
+        for (r in records) {
+            if (r.alt > 0 && prev != null && r.alt > prev) {
+                gain += r.alt - prev
+            }
+            prev = r.alt
+        }
+        return gain
+    }
+
+    data class Rec(val ts: Long, val lat: Double, val lng: Double, val alt: Double, val hr: Int, val spd: Double, val dist: Double)
+}
+
+class FitParser(private val data: ByteArray) {
+    private var pos = 14
+    private val msgs = mutableMapOf<Int, MsgDef>()
+
+    companion object {
+        const val FT = 253
+        const val FL = 0
+        const val FG = 1
+        const val FA = 2
+        const val FH = 3
+        const val FD = 5
+        const val FS = 6
+    }
+
+    fun parse(): List<ParseFitFileUseCase.Rec> {
+        val recs = mutableListOf<ParseFitFileUseCase.Rec>()
+        var lastTs = System.currentTimeMillis()
+        
+        while (pos < data.size - 2) {
+            val hdr = data[pos++].toInt() and 0xFF
+            
+            if (hdr and 0x40 != 0) {
+                pos--
+                try { pdef() } catch (e: Exception) { break }
+            } else {
+                val local = hdr and 0x0F
+                val def = msgs[local] ?: continue
+                try {
+                    val r = prec(def, lastTs)
+                    if (r.ts > lastTs) {
+                        lastTs = r.ts
+                        recs.add(r)
+                    }
+                } catch (e: Exception) { }
+            }
+        }
+        return recs
+    }
+
+    private fun pdef() {
+        if (pos >= data.size - 5) return
+        pos++
+        val arch = data[pos++].toInt()
+        val be = arch == 1
+        val num = (data[pos++].toInt() and 0xFF) or ((data[pos++].toInt() and 0xFF) shl 8)
+        val nf = data[pos++].toInt() and 0xFF
+        
+        val flds = mutableListOf<Fld>()
+        repeat(nf) {
+            if (pos >= data.size - 3) return@repeat
+            flds.add(Fld(data[pos++].toInt() and 0xFF, data[pos++].toInt() and 0xFF, data[pos++].toInt() and 0xFF, be))
+        }
+        msgs[num and 0x0F] = MsgDef(flds, be)
+    }
+
+    private fun prec(def: MsgDef, lastTs: Long): ParseFitFileUseCase.Rec {
+        var ts = lastTs
+        var lat = 0.0; var lng = 0.0; var alt = 0.0; var hr = 0; var spd = 0.0; var dist = 0.0
+        
+        for (f in def.flds) {
+            if (pos + f.sz > data.size) break
+            
+            when (f.num) {
+                FT -> { if (f.sz == 4) { val v = r4(pos, def.be); if (v != -1L) ts = (v and 0xFFFFFFFFL) * 1000L } }
+                FL -> { if (f.sz == 4) { val v = r4s(pos, def.be); if (v != 0x7FFFFFFFL) lat = v * 180.0 / 2147483648.0 } }
+                FG -> { if (f.sz == 4) { val v = r4s(pos, def.be); if (v != 0x7FFFFFFFL) lng = v * 180.0 / 2147483648.0 } }
+                FA -> { if (f.sz == 2) { val v = r2s(pos, def.be); if (v != 0x7FFFL) alt = v / 5.0 - 500 } }
+                FH -> { if (f.sz == 1) { val v = data[pos].toInt() and 0xFF; if (v != 0xFF) hr = v } }
+                FD -> { if (f.sz == 4) { val v = r4(pos, def.be); if (v != -1L) dist = v / 100.0 } }
+                FS -> { if (f.sz == 2) { val v = r2s(pos, def.be); if (v != 0xFFFFL) spd = v / 1000.0 } }
+            }
+            pos += f.sz
+        }
+        return ParseFitFileUseCase.Rec(ts, lat, lng, alt, hr, spd, dist)
+    }
+
+    private fun r4(o: Int, be: Boolean): Long {
+        return if (be) {
+            ((data[o].toLong() and 0xFF) shl 24) or
+            ((data[o+1].toLong() and 0xFF) shl 16) or
+            ((data[o+2].toLong() and 0xFF) shl 8) or
+            (data[o+3].toLong() and 0xFF)
+        } else {
+            (data[o].toLong() and 0xFF) or
+            ((data[o+1].toLong() and 0xFF) shl 8) or
+            ((data[o+2].toLong() and 0xFF) shl 16) or
+            ((data[o+3].toLong() and 0xFF) shl 24)
+        }
+    }
+
+    private fun r4s(o: Int, be: Boolean): Long {
+        val v = r4(o, be)
+        return if (v and 0x80000000L != 0L) v - 0x100000000L else v
+    }
+
+    private fun r2s(o: Int, be: Boolean): Long {
+        val v = if (be) {
+            ((data[o].toInt() and 0xFF) shl 8) or (data[o+1].toInt() and 0xFF)
+        } else {
+            (data[o].toInt() and 0xFF) or ((data[o+1].toInt() and 0xFF) shl 8)
+        }
+        return if (v and 0x8000 != 0) (v - 0x10000).toLong() else v.toLong()
+    }
+
+    data class Fld(val num: Int, val sz: Int, val typ: Int, val be: Boolean)
+    data class MsgDef(val flds: List<Fld>, val be: Boolean)
 }

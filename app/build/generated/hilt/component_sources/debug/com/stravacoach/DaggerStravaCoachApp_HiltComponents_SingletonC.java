@@ -406,22 +406,22 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_stravacoach_presentation_viewmodel_DetailViewModel = "com.stravacoach.presentation.viewmodel.DetailViewModel";
-
       static String com_stravacoach_presentation_viewmodel_CoachViewModel = "com.stravacoach.presentation.viewmodel.CoachViewModel";
 
       static String com_stravacoach_presentation_viewmodel_HistoryViewModel = "com.stravacoach.presentation.viewmodel.HistoryViewModel";
 
-      static String com_stravacoach_presentation_viewmodel_HomeViewModel = "com.stravacoach.presentation.viewmodel.HomeViewModel";
+      static String com_stravacoach_presentation_viewmodel_DetailViewModel = "com.stravacoach.presentation.viewmodel.DetailViewModel";
 
-      @KeepFieldType
-      DetailViewModel com_stravacoach_presentation_viewmodel_DetailViewModel2;
+      static String com_stravacoach_presentation_viewmodel_HomeViewModel = "com.stravacoach.presentation.viewmodel.HomeViewModel";
 
       @KeepFieldType
       CoachViewModel com_stravacoach_presentation_viewmodel_CoachViewModel2;
 
       @KeepFieldType
       HistoryViewModel com_stravacoach_presentation_viewmodel_HistoryViewModel2;
+
+      @KeepFieldType
+      DetailViewModel com_stravacoach_presentation_viewmodel_DetailViewModel2;
 
       @KeepFieldType
       HomeViewModel com_stravacoach_presentation_viewmodel_HomeViewModel2;
@@ -482,23 +482,23 @@ public final class DaggerStravaCoachApp_HiltComponents_SingletonC {
     private static final class LazyClassKeyProvider {
       static String com_stravacoach_presentation_viewmodel_CoachViewModel = "com.stravacoach.presentation.viewmodel.CoachViewModel";
 
+      static String com_stravacoach_presentation_viewmodel_HistoryViewModel = "com.stravacoach.presentation.viewmodel.HistoryViewModel";
+
       static String com_stravacoach_presentation_viewmodel_HomeViewModel = "com.stravacoach.presentation.viewmodel.HomeViewModel";
 
       static String com_stravacoach_presentation_viewmodel_DetailViewModel = "com.stravacoach.presentation.viewmodel.DetailViewModel";
 
-      static String com_stravacoach_presentation_viewmodel_HistoryViewModel = "com.stravacoach.presentation.viewmodel.HistoryViewModel";
-
       @KeepFieldType
       CoachViewModel com_stravacoach_presentation_viewmodel_CoachViewModel2;
+
+      @KeepFieldType
+      HistoryViewModel com_stravacoach_presentation_viewmodel_HistoryViewModel2;
 
       @KeepFieldType
       HomeViewModel com_stravacoach_presentation_viewmodel_HomeViewModel2;
 
       @KeepFieldType
       DetailViewModel com_stravacoach_presentation_viewmodel_DetailViewModel2;
-
-      @KeepFieldType
-      HistoryViewModel com_stravacoach_presentation_viewmodel_HistoryViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {

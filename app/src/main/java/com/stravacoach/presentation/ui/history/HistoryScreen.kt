@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stravacoach.domain.model.Run
+import com.stravacoach.presentation.theme.PrimaryGreen
 import com.stravacoach.presentation.ui.home.formatDuration
 import com.stravacoach.presentation.ui.home.formatPace
 import com.stravacoach.presentation.viewmodel.HistoryViewModel
@@ -32,82 +33,72 @@ fun HistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Run History") },
+                title = { Text("Run History", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
-            if (uiState.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else if (uiState.runs.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+        if (uiState.runs.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         Icons.Default.History,
                         contentDescription = null,
                         modifier = Modifier.size(64.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        "No runs yet",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text("No runs yet", style = MaterialTheme.typography.titleLarge)
                     Text(
                         "Upload a .FIT file to get started",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        Text(
-                            "${uiState.runs.size} total runs",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    
-                    items(uiState.runs, key = { it.id }) { run ->
-                        HistoryRunCard(
-                            run = run,
-                            onClick = { onNavigateToDetail(run.id) },
-                            onDelete = { viewModel.deleteRun(run.id) }
-                        )
-                    }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text(
+                        "${uiState.runs.size} total runs",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                items(uiState.runs, key = { it.id }) { run ->
+                    HistoryRunCard(
+                        run = run,
+                        onClick = { onNavigateToDetail(run.id) },
+                        onDelete = { viewModel.deleteRun(run.id) }
+                    )
                 }
             }
-            
-            uiState.error?.let { error ->
-                Snackbar(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(16.dp),
-                    action = {
-                        TextButton(onClick = { viewModel.clearError() }) {
-                            Text("Dismiss")
-                        }
+        }
+        
+        uiState.error?.let { error ->
+            Snackbar(
+                modifier = Modifier.padding(16.dp),
+                action = {
+                    TextButton(onClick = { viewModel.clearError() }) {
+                        Text("Dismiss")
                     }
-                ) {
-                    Text(error)
                 }
+            ) {
+                Text(error)
             }
         }
     }
@@ -121,20 +112,15 @@ fun HistoryRunCard(
     onDelete: () -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
-    val dateFormat = SimpleDateFormat("EEEE, MMM dd, yyyy", Locale.getDefault())
+    val dateFormat = SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault())
     
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Delete Run") },
-            text = { Text("Are you sure you want to delete this run? This action cannot be undone.") },
+            text = { Text("Are you sure you want to delete this run?") },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDelete()
-                        showDeleteDialog = false
-                    }
-                ) {
+                TextButton(onClick = { onDelete(); showDeleteDialog = false }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -163,22 +149,11 @@ fun HistoryRunCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        "${String.format("%.2f", run.distance / 1000)} km",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        formatDuration(run.duration),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        formatPace(run.avgPace),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("%.2f km".format(run.distance / 1000), style = MaterialTheme.typography.bodyMedium)
+                    Text(formatDuration(run.duration), style = MaterialTheme.typography.bodyMedium)
+                    Text(formatPace(run.avgPace), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             

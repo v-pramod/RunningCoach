@@ -4,12 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.Terrain
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stravacoach.presentation.theme.PrimaryGreen
 import com.stravacoach.presentation.ui.home.formatDuration
 import com.stravacoach.presentation.ui.home.formatPace
 import com.stravacoach.presentation.viewmodel.DetailViewModel
@@ -32,7 +28,7 @@ fun DetailScreen(
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val dateFormat = SimpleDateFormat("EEEE, MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
+    val dateFormat = SimpleDateFormat("EEEE, MMM d, yyyy 'at' h:mm a", Locale.getDefault())
     
     Scaffold(
         topBar = {
@@ -44,127 +40,120 @@ fun DetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
-            when {
-                uiState.isLoading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        when {
+            uiState.isLoading -> {
+                Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
                 }
-                uiState.error != null -> {
+            }
+            uiState.error != null -> {
+                Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    Text(uiState.error!!, color = MaterialTheme.colorScheme.error)
+                }
+            }
+            uiState.run != null -> {
+                val run = uiState.run!!
+                
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Date
                     Text(
-                        uiState.error!!,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(16.dp),
-                        color = MaterialTheme.colorScheme.error
+                        dateFormat.format(Date(run.startTime)),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
-                }
-                uiState.run != null -> {
-                    val run = uiState.run!!
                     
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    Text(
+                        run.fileName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    
+                    // Main Stats
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Header
+                        DetailStatCard(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Route,
+                            label = "Distance",
+                            value = "%.2f km".format(run.distance / 1000)
+                        )
+                        DetailStatCard(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Timer,
+                            label = "Duration",
+                            value = formatDuration(run.duration)
+                        )
+                    }
+                    
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        DetailStatCard(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Speed,
+                            label = "Avg Pace",
+                            value = formatPace(run.avgPace)
+                        )
+                        DetailStatCard(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Favorite,
+                            label = "Avg HR",
+                            value = "${run.avgHeartRate} bpm"
+                        )
+                    }
+                    
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        DetailStatCard(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.FavoriteBorder,
+                            label = "Max HR",
+                            value = "${run.maxHeartRate} bpm"
+                        )
+                        DetailStatCard(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Terrain,
+                            label = "Elevation",
+                            value = "${run.elevationGain.toInt()} m"
+                        )
+                    }
+                    
+                    // AI Coach Feedback
+                    if (run.coachFeedback.isNotBlank()) {
+                        HorizontalDivider()
                         Text(
-                            dateFormat.format(Date(run.startTime)),
-                            style = MaterialTheme.typography.headlineSmall,
+                            "🏃 AI Coach Feedback",
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        
-                        Text(
-                            run.fileName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        
-                        // Stats Grid
-                        Row(
+                        Card(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            colors = CardDefaults.cardColors(
+                                containerColor = PrimaryGreen.copy(alpha = 0.1f)
+                            )
                         ) {
-                            DetailStatCard(
-                                modifier = Modifier.weight(1f),
-                                icon = Icons.Default.Straighten,
-                                label = "Distance",
-                                value = "${String.format("%.2f", run.distance / 1000)} km"
-                            )
-                            DetailStatCard(
-                                modifier = Modifier.weight(1f),
-                                icon = Icons.Default.Timer,
-                                label = "Duration",
-                                value = formatDuration(run.duration)
-                            )
-                        }
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            DetailStatCard(
-                                modifier = Modifier.weight(1f),
-                                icon = Icons.Default.Speed,
-                                label = "Avg Pace",
-                                value = formatPace(run.avgPace)
-                            )
-                            DetailStatCard(
-                                modifier = Modifier.weight(1f),
-                                icon = Icons.Default.Favorite,
-                                label = "Avg HR",
-                                value = "${run.avgHeartRate} bpm"
-                            )
-                        }
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            DetailStatCard(
-                                modifier = Modifier.weight(1f),
-                                icon = Icons.Default.Favorite,
-                                label = "Max HR",
-                                value = "${run.maxHeartRate} bpm"
-                            )
-                            DetailStatCard(
-                                modifier = Modifier.weight(1f),
-                                icon = Icons.Default.Terrain,
-                                label = "Elevation",
-                                value = "${run.elevationGain.toInt()} m"
-                            )
-                        }
-                        
-                        // AI Coach Feedback Section
-                        if (run.coachFeedback.isNotBlank()) {
-                            Divider()
-                            
                             Text(
-                                "🏃 AI Coach Feedback",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                run.coachFeedback,
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodyMedium
                             )
-                            
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                                )
-                            ) {
-                                Text(
-                                    run.coachFeedback,
-                                    modifier = Modifier.padding(16.dp),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
                         }
                     }
                 }
@@ -187,22 +176,10 @@ fun DetailStatCard(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Icon(icon, contentDescription = null, tint = PrimaryGreen)
+            Spacer(Modifier.height(8.dp))
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

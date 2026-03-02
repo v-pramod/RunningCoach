@@ -16,50 +16,68 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-// Strava-inspired colors
-val Orange = Color(0xFFFC4C02)
-val OrangeLight = Color(0xFFFF6B35)
-val OrangeDark = Color(0xFFDD4400)
+// Modern fitness app colors
+val PrimaryGreen = Color(0xFF00C853)
+val PrimaryGreenLight = Color(0xFF69F0AE)
+val PrimaryGreenDark = Color(0xFF009624)
+val AccentOrange = Color(0xFFFF6B35)
+val AccentRed = Color(0xFFFF3D00)
 
-val Red = Color(0xFFEB1E32)
-val DarkGray = Color(0xFF1A1A1A)
-val LightGray = Color(0xFFF5F5F5)
-val MediumGray = Color(0xFF888888)
+val SurfaceDark = Color(0xFF121212)
+val SurfaceLight = Color(0xFFFAFAFA)
+val CardDark = Color(0xFF1E1E1E)
+val CardLight = Color(0xFFFFFFFF)
+
+val TextPrimaryDark = Color(0xFFFFFFFF)
+val TextSecondaryDark = Color(0xFFB3B3B3)
+val TextPrimaryLight = Color(0xFF212121)
+val TextSecondaryLight = Color(0xFF757575)
+
+// HR Zone colors
+val Zone1 = Color(0xFF4CAF50)
+val Zone2 = Color(0xFF8BC34A)
+val Zone3 = Color(0xFFFFEB3B)
+val Zone4 = Color(0xFFFF9800)
+val Zone5 = Color(0xFFF44336)
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Orange,
-    onPrimary = Color.White,
-    primaryContainer = OrangeDark,
+    primary = PrimaryGreen,
+    onPrimary = Color.Black,
+    primaryContainer = PrimaryGreenDark,
     onPrimaryContainer = Color.White,
-    secondary = OrangeLight,
-    onSecondary = Color.White,
-    background = DarkGray,
-    onBackground = Color.White,
-    surface = Color(0xFF2A2A2A),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF3A3A3A),
-    onSurfaceVariant = Color(0xFFCCCCCC)
+    secondary = AccentOrange,
+    onSecondary = Color.Black,
+    background = SurfaceDark,
+    onBackground = TextPrimaryDark,
+    surface = CardDark,
+    onSurface = TextPrimaryDark,
+    surfaceVariant = Color(0xFF2C2C2C),
+    onSurfaceVariant = TextSecondaryDark,
+    error = AccentRed,
+    onError = Color.White
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Orange,
+    primary = PrimaryGreen,
     onPrimary = Color.White,
-    primaryContainer = OrangeLight,
-    onPrimaryContainer = Color.White,
-    secondary = OrangeDark,
+    primaryContainer = PrimaryGreenLight,
+    onPrimaryContainer = Color.Black,
+    secondary = AccentOrange,
     onSecondary = Color.White,
-    background = Color.White,
-    onBackground = DarkGray,
-    surface = LightGray,
-    onSurface = DarkGray,
-    surfaceVariant = Color(0xFFEEEEEE),
-    onSurfaceVariant = MediumGray
+    background = SurfaceLight,
+    onBackground = TextPrimaryLight,
+    surface = CardLight,
+    onSurface = TextPrimaryLight,
+    surfaceVariant = Color(0xFFF5F5F5),
+    onSurfaceVariant = TextSecondaryLight,
+    error = AccentRed,
+    onError = Color.White
 )
 
 @Composable
 fun RunningCoachTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -76,7 +94,7 @@ fun RunningCoachTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
 

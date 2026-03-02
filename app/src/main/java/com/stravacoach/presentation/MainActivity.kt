@@ -1,4 +1,4 @@
-package com.stravacoach.presentation
+package com.runningcoach.presentation
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.stravacoach.presentation.navigation.Screen
-import com.stravacoach.presentation.navigation.StravaNavHost
-import com.stravacoach.presentation.theme.StravaCoachTheme
+import com.runningcoach.presentation.navigation.Screen
+import com.runningcoach.presentation.navigation.StravaNavHost
+import com.runningcoach.presentation.theme.RunningCoachTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            StravaCoachTheme {
+            RunningCoachTheme {
                 MainScreen()
             }
         }

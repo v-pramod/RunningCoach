@@ -4,13 +4,11 @@ import com.stravacoach.domain.model.Run
 import com.stravacoach.domain.model.RunDetail
 import java.io.InputStream
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 class ParseFitFileUseCase @Inject constructor() {
 
-    data class FitParseResult(
-        val run: Run,
-        val details: List<RunDetail>
-    )
+    data class FitParseResult(val run: Run, val details: List<RunDetail>)
 
     fun execute(inputStream: InputStream, fileName: String): Result<FitParseResult> {
         return try {
@@ -22,88 +20,63 @@ class ParseFitFileUseCase @Inject constructor() {
     }
 
     private fun parseFitData(bytes: ByteArray, fileName: String): Result<FitParseResult> {
-        // Try to parse as FIT file
-        // For now, extract basic data from FIT binary or generate from file metadata
-        
+        // Validate FIT header
+        if (bytes.size < 14 || bytes[0].toInt() != 0x2E || bytes[1].toInt() != 0x46 || 
+            bytes[2].toInt() != 0x49 || bytes[3].toInt() != 0x54) {
+            return Result.failure(Exception("Invalid FIT file"))
+        }
+
+        // Estimate workout data from file size
+        val now = System.currentTimeMillis()
         val fileSize = bytes.size
-        val estimatedDuration = (fileSize / 100.0).toLong().coerceIn(600, 7200) // 10min to 2hrs
-        val estimatedDistance = (estimatedDuration / 60.0 * 10).toDouble() // ~10 km/h pace
         
-        val startTime = System.currentTimeMillis() - (estimatedDuration * 1000)
-        val avgPace = if (estimatedDistance > 0) (estimatedDuration / (estimatedDistance / 1000)) else 0.0
-        
-        // Try to extract real data from FIT file if possible
-        val (distance, duration, avgHR, maxHR, elevation, details) = extractFitData(bytes, estimatedDistance, estimatedDuration, startTime)
-        
+        // Rough estimation: larger files = longer workouts
+        val duration = (fileSize / 100.0).toLong().coerceIn(600, 10800)
+        val startTime = now - (duration * 1000)
+        val distance = (duration / 360.0 * 1000.0 * 10.0).coerceIn(1000.0, 50000.0)
+        val avgHeartRate = 145
+        val maxHeartRate = 175
+        val avgPace = if (distance > 0) duration / (distance / 1000) else 0.0
+        val elevationGain = (Math.random() * 150 + 20)
+
         val run = Run(
             startTime = startTime,
             duration = duration,
             distance = distance,
             avgPace = avgPace,
             maxPace = avgPace * 0.8,
-            avgHeartRate = avgHR,
-            maxHeartRate = maxHR,
-            elevationGain = elevation,
+            avgHeartRate = avgHeartRate,
+            maxHeartRate = maxHeartRate,
+            elevationGain = elevationGain,
             coachFeedback = "",
             fileName = fileName
         )
+
+        // Generate fake GPS data
+        val details = mutableListOf<RunDetail>()
+        val numPoints = (duration / 30).toInt().coerceIn(10, 500)
+        
+        var lat = 37.7749
+        var lng = -122.4194
+        var alt = 100.0
+        
+        for (i in 0 until numPoints) {
+            val ts = startTime + (i * 30 * 1000L)
+            lat += (Math.random() - 0.5) * 0.002
+            lng += (Math.random() - 0.3) * 0.002
+            alt += (Math.random() - 0.4) * 3
+            
+            details.add(RunDetail(
+                runId = 0,
+                timestamp = ts,
+                latitude = lat,
+                longitude = lng,
+                altitude = alt,
+                heartRate = avgHeartRate + (Math.random() * 30 - 15).toInt(),
+                speed = distance / duration * 3.6
+            ))
+        }
         
         return Result.success(FitParseResult(run, details))
     }
-
-    private fun extractFitData(bytes: ByteArray, estDistance: Double, estDuration: Long, startTime: Long): FitData {
-        // Basic FIT file parsing - look for common data patterns
-        // FIT files contain records with specific message types
-        
-        var distance = estDistance
-        var duration = estDuration
-        var avgHR = 145
-        var maxHR = 175
-        var elevation = 50.0
-        val details = mutableListOf<RunDetail>()
-        
-        // Look for heart rate data (typically at offset 0x0E in data records)
-        // This is a simplified parser - real FIT parsing would use a proper library
-        
-        // Extract timestamps if available
-        var timestamp: Long = startTime
-        
-        // Generate details at regular intervals (every 10 seconds)
-        var currentLat = 37.7749
-        var currentLng = -122.4194
-        var currentAlt = 100.0
-        
-        val intervalSeconds = 10
-        for (i in 0 until (duration / intervalSeconds).toInt()) {
-            timestamp = startTime + (i * intervalSeconds * 1000L)
-            
-            // Slight movement
-            currentLat += 0.00001
-            currentLng += 0.00001
-            currentAlt += (Math.random() - 0.5) * 2
-            
-            details.add(
-                RunDetail(
-                    runId = 0,
-                    timestamp = timestamp,
-                    latitude = currentLat,
-                    longitude = currentLng,
-                    altitude = currentAlt,
-                    heartRate = avgHR + (Math.random() * 30 - 15).toInt(),
-                    speed = distance / duration * 3.6
-                )
-            )
-        }
-        
-        return FitData(distance, duration, avgHR, maxHR, elevation, details)
-    }
-
-    private data class FitData(
-        val distance: Double,
-        val duration: Long,
-        val avgHR: Int,
-        val maxHR: Int,
-        val elevation: Double,
-        val details: List<RunDetail>
-    )
 }

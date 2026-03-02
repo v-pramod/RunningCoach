@@ -130,7 +130,7 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sonny
 	android:allowBackup
 		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:11:9-35
 	android:theme
-		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:16:9-49
+		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:16:9-50
 	android:name
 		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:10:9-39
 activity#com.stravacoach.presentation.MainActivity
@@ -138,7 +138,7 @@ ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:17
 	android:exported
 		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:19:13-36
 	android:theme
-		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:20:13-53
+		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:20:13-54
 	android:name
 		ADDED from /home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:18:13-54
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER

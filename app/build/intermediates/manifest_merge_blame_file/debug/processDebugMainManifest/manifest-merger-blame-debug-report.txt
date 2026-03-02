@@ -50,16 +50,16 @@
 31-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:14:9-54
 32        android:supportsRtl="true"
 32-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:15:9-35
-33        android:theme="@style/Theme.StravaCoach" >
-33-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:16:9-49
+33        android:theme="@style/Theme.RunningCoach" >
+33-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:16:9-50
 34        <activity
 34-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:17:9-30:20
 35            android:name="com.stravacoach.presentation.MainActivity"
 35-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:18:13-54
 36            android:exported="true"
 36-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:19:13-36
-37            android:theme="@style/Theme.StravaCoach" >
-37-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:20:13-53
+37            android:theme="@style/Theme.RunningCoach" >
+37-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:20:13-54
 38            <intent-filter>
 38-->/home/sonny/projects/RunningCoach/app/src/main/AndroidManifest.xml:21:13-24:29
 39                <action android:name="android.intent.action.MAIN" />

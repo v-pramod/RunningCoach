@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "StravaCoach"
-include ':app'
+include(":app")

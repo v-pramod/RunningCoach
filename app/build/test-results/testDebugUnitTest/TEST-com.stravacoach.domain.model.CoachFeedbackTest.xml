@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.stravacoach.domain.model.CoachFeedbackTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-03-02T02:07:07" hostname="apexgp" time="0.001">
+  <properties/>
+  <testcase name="TrainingLoad - has correct values" classname="com.stravacoach.domain.model.CoachFeedbackTest" time="0.001"/>
+  <testcase name="RecoveryRecommendation - has correct values" classname="com.stravacoach.domain.model.CoachFeedbackTest" time="0.0"/>
+  <testcase name="CoachFeedback - creates with all fields" classname="com.stravacoach.domain.model.CoachFeedbackTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

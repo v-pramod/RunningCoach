@@ -145,7 +145,7 @@ fun DetailScreen(
                         
                         // AI Coach Feedback Section
                         if (run.coachFeedback.isNotBlank()) {
-                            HorizontalDivider()
+                            Divider()
                             
                             Text(
                                 "🏃 AI Coach Feedback",

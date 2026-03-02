@@ -29,13 +29,14 @@ fun HomeScreen(
     onNavigateToDetail: (Long) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
     
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         uri?.let {
-            val contentResolver = it.context?.contentResolver
-            contentResolver?.openInputStream(it)?.let { inputStream ->
+            val contentResolver = context.contentResolver
+            contentResolver.openInputStream(it)?.let { inputStream ->
                 val fileName = it.lastPathSegment ?: "run.fit"
                 viewModel.uploadFitFile(inputStream, fileName)
             }

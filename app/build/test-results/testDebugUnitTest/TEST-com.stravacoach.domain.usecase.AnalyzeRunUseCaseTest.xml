@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-03-02T02:07:07" hostname="apexgp" time="0.044">
+  <properties/>
+  <testcase name="recovery recommendation - after hard sessions returns rest" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.04"/>
+  <testcase name="generateSuggestions - short run provides distance suggestion" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.001"/>
+  <testcase name="generateSummary - formats metrics correctly" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.0"/>
+  <testcase name="generateSuggestions - high elevation provides hill suggestion" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.001"/>
+  <testcase name="analyzePace - inconsistent pace returns improvement suggestion" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.0"/>
+  <testcase name="calculateTrainingLoad - long hard run returns HARD or VERY_HARD" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.001"/>
+  <testcase name="calculateTrainingLoad - short easy run returns LIGHT" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.0"/>
+  <testcase name="analyzePace - consistent pace returns positive feedback" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.001"/>
+  <testcase name="heart rate analysis - generates zone breakdown" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.0"/>
+  <testcase name="generateSuggestions - long run provides recovery suggestion" classname="com.stravacoach.domain.usecase.AnalyzeRunUseCaseTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

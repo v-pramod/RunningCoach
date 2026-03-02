@@ -1,38 +1,149 @@
 package com.stravacoach.domain.usecase
 
+import android.util.Log
 import com.stravacoach.domain.model.Run
 import com.stravacoach.domain.model.RunDetail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.InputStream
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 class ParseFitFileUseCase @Inject constructor() {
 
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    // Use 10.0.2.2 for Android emulator, or change to your machine's IP for physical device
+    private val PYTHON_SERVICE_URL = "http://10.0.2.2:5000/parse"
+
     data class FitParseResult(val run: Run, val details: List<RunDetail>)
 
-    fun execute(inputStream: InputStream, fileName: String): Result<FitParseResult> {
-        return try {
-            val bytes = inputStream.readBytes()
-            parseFitData(bytes, fileName)
+    sealed class ParseResult {
+        data class Success(val run: Run, val details: List<RunDetail>) : ParseResult()
+        data class Error(val message: String) : ParseResult()
+    }
+
+    suspend fun execute(inputStream: InputStream, fileName: String): Result<FitParseResult> = withContext(Dispatchers.IO) {
+        try {
+            val result = tryParseWithPythonService(inputStream, fileName)
+            if (result is ParseResult.Success) {
+                return@withContext Result.success(FitParseResult(result.run, result.details))
+            }
+            
+            // Fall back to local parser
+            val localResult = parseLocally(inputStream, fileName)
+            if (localResult is ParseResult.Success) {
+                return@withContext Result.success(FitParseResult(localResult.run, localResult.details))
+            }
+            
+            Result.failure(Exception((localResult as ParseResult.Error).message))
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    private fun parseFitData(bytes: ByteArray, fileName: String): Result<FitParseResult> {
-        if (bytes.size < 14) {
-            return Result.failure(Exception("Invalid FIT file: too small"))
+    private fun tryParseWithPythonService(inputStream: InputStream, fileName: String): ParseResult {
+        return try {
+            val bytes = inputStream.readBytes()
+            
+            val requestBody = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("file", fileName, bytes.toRequestBody("application/octet-stream".toMediaType()))
+                .build()
+
+            val request = Request.Builder()
+                .url(PYTHON_SERVICE_URL)
+                .post(requestBody)
+                .build()
+
+            val response = client.newCall(request).execute()
+            
+            if (!response.isSuccessful) {
+                return ParseResult.Error("Service returned ${response.code}")
+            }
+
+            val body = response.body?.string() ?: return ParseResult.Error("Empty response")
+            
+            val json = org.json.JSONObject(body)
+            if (!json.optBoolean("success", false)) {
+                return ParseResult.Error(json.optString("error", "Unknown error"))
+            }
+
+            val data = json.getJSONObject("data")
+            val startTime = parseTimestamp(data.optString("start_time"))
+            val duration = data.optLong("duration", 0)
+            val distance = data.optDouble("distance", 0.0)
+            val avgPace = data.optDouble("avg_pace", 0.0)
+            val maxPace = data.optDouble("max_pace", 0.0)
+            val avgHR = data.optInt("avg_heart_rate", 0)
+            val maxHR = data.optInt("max_heart_rate", 0)
+            val elevationGain = data.optDouble("elevation_gain", 0.0)
+
+            val run = Run(
+                startTime = startTime,
+                duration = duration,
+                distance = distance,
+                avgPace = avgPace,
+                maxPace = maxPace,
+                avgHeartRate = avgHR,
+                maxHeartRate = maxHR,
+                elevationGain = elevationGain,
+                coachFeedback = "",
+                fileName = fileName
+            )
+
+            val details = mutableListOf<RunDetail>()
+            if (json.has("records")) {
+                val records = json.getJSONArray("records")
+                for (i in 0 until minOf(records.length(), 100)) {
+                    val rec = records.getJSONObject(i)
+                    details.add(RunDetail(
+                        runId = 0,
+                        timestamp = parseTimestamp(rec.optString("timestamp")),
+                        latitude = rec.optDouble("position_lat", 0.0),
+                        longitude = rec.optDouble("position_long", 0.0),
+                        altitude = rec.optDouble("altitude", 0.0),
+                        heartRate = rec.optInt("heart_rate", 0),
+                        speed = rec.optDouble("speed", 0.0)
+                    ))
+                }
+            }
+
+            ParseResult.Success(run, details)
+        } catch (e: Exception) {
+            Log.e("ParseFitFile", "Python service failed: ${e.message}")
+            ParseResult.Error(e.message ?: "Service unavailable")
         }
-        
-        if (bytes[0].toInt() != 0x2E || bytes[1].toInt() != 0x46 || 
+    }
+
+    private fun parseLocally(inputStream: InputStream, fileName: String): ParseResult {
+        return try {
+            val bytes = inputStream.readBytes()
+            parseFitData(bytes, fileName)
+        } catch (e: Exception) {
+            ParseResult.Error(e.message ?: "Parse error")
+        }
+    }
+
+    private fun parseFitData(bytes: ByteArray, fileName: String): ParseResult {
+        if (bytes.size < 14 || bytes[0].toInt() != 0x2E || bytes[1].toInt() != 0x46 || 
             bytes[2].toInt() != 0x49 || bytes[3].toInt() != 0x54) {
-            return Result.failure(Exception("Not a valid FIT file"))
+            return ParseResult.Error("Not a valid FIT file")
         }
 
         val parser = FitParser(bytes)
         val records = parser.parse()
         
         if (records.isEmpty()) {
-            return Result.failure(Exception("No workout data found"))
+            return ParseResult.Error("No workout data found")
         }
 
         val startTime = records.first().ts
@@ -64,7 +175,7 @@ class ParseFitFileUseCase @Inject constructor() {
             RunDetail(0, 0, rec.ts, rec.lat, rec.lng, rec.alt, rec.hr, rec.spd)
         }
 
-        return Result.success(FitParseResult(run, details))
+        return ParseResult.Success(run, details)
     }
 
     private fun calcElev(records: List<Rec>): Double {
@@ -77,6 +188,18 @@ class ParseFitFileUseCase @Inject constructor() {
             prev = r.alt
         }
         return gain
+    }
+
+    private fun parseTimestamp(timestamp: String): Long {
+        return try {
+            if (timestamp.isEmpty()) System.currentTimeMillis()
+            else {
+                val ts = timestamp.replace("Z", "+00:00")
+                java.time.ZonedDateTime.parse(ts)?.toInstant()?.toEpochMilli() ?: System.currentTimeMillis()
+            }
+        } catch (e: Exception) {
+            System.currentTimeMillis()
+        }
     }
 
     data class Rec(val ts: Long, val lat: Double, val lng: Double, val alt: Double, val hr: Int, val spd: Double, val dist: Double)
@@ -160,15 +283,9 @@ class FitParser(private val data: ByteArray) {
 
     private fun r4(o: Int, be: Boolean): Long {
         return if (be) {
-            ((data[o].toLong() and 0xFF) shl 24) or
-            ((data[o+1].toLong() and 0xFF) shl 16) or
-            ((data[o+2].toLong() and 0xFF) shl 8) or
-            (data[o+3].toLong() and 0xFF)
+            ((data[o].toLong() and 0xFF) shl 24) or ((data[o+1].toLong() and 0xFF) shl 16) or ((data[o+2].toLong() and 0xFF) shl 8) or (data[o+3].toLong() and 0xFF)
         } else {
-            (data[o].toLong() and 0xFF) or
-            ((data[o+1].toLong() and 0xFF) shl 8) or
-            ((data[o+2].toLong() and 0xFF) shl 16) or
-            ((data[o+3].toLong() and 0xFF) shl 24)
+            (data[o].toLong() and 0xFF) or ((data[o+1].toLong() and 0xFF) shl 8) or ((data[o+2].toLong() and 0xFF) shl 16) or ((data[o+3].toLong() and 0xFF) shl 24)
         }
     }
 
@@ -178,11 +295,7 @@ class FitParser(private val data: ByteArray) {
     }
 
     private fun r2s(o: Int, be: Boolean): Long {
-        val v = if (be) {
-            ((data[o].toInt() and 0xFF) shl 8) or (data[o+1].toInt() and 0xFF)
-        } else {
-            (data[o].toInt() and 0xFF) or ((data[o+1].toInt() and 0xFF) shl 8)
-        }
+        val v = if (be) ((data[o].toInt() and 0xFF) shl 8) or (data[o+1].toInt() and 0xFF) else (data[o].toInt() and 0xFF) or ((data[o+1].toInt() and 0xFF) shl 8)
         return if (v and 0x8000 != 0) (v - 0x10000).toLong() else v.toLong()
     }
 
